@@ -1,0 +1,120 @@
+/* ============================== */
+/*   AISLADO PARA SEARCH BAR      */
+/* ============================== */
+
+.searchbar-container {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Todo lo que antes era global ahora vive dentro del scope */
+.searchbar-container .grid {
+  height: 800px;
+  width: 800px;
+  background-image: linear-gradient(to right, #0f0f10 1px, transparent 1px),
+    linear-gradient(to bottom, #0f0f10 1px, transparent 1px);
+  background-size: 1rem 1rem;
+  background-position: center center;
+  position: absolute;
+  z-index: -1;
+  filter: blur(1px);
+}
+
+.searchbar-container .white,
+.searchbar-container .border,
+.searchbar-container .darkBorderBg,
+.searchbar-container .glow {
+  max-height: 70px;
+  max-width: 314px;
+  height: 100%;
+  width: 100%;
+  position: absolute;
+  overflow: hidden;
+  z-index: -1;
+  border-radius: 12px;
+  filter: blur(3px);
+}
+
+.searchbar-container .input {
+  background-color: #010201;
+  border: none;
+  width: 301px;
+  height: 56px;
+  border-radius: 10px;
+  color: white;
+  padding-inline: 59px;
+  font-size: 18px;
+}
+
+.searchbar-container #poda {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.searchbar-container .input::placeholder {
+  color: #c0b9c0;
+}
+
+.searchbar-container .input:focus {
+  outline: none;
+}
+
+.searchbar-container #main:focus-within > #input-mask {
+  display: none;
+}
+
+.searchbar-container #input-mask {
+  pointer-events: none;
+  width: 100px;
+  height: 20px;
+  position: absolute;
+  background: linear-gradient(90deg, transparent, black);
+  top: 18px;
+  left: 70px;
+}
+
+.searchbar-container #pink-mask {
+  pointer-events: none;
+  width: 30px;
+  height: 20px;
+  position: absolute;
+  background: #cf30aa;
+  top: 10px;
+  left: 5px;
+  filter: blur(20px);
+  opacity: 0.8;
+  animation: leftright 4s ease-in infinite;
+  transition: all 2s;
+}
+
+/* ... Y SIGUEN TODAS TUS REGLAS EXACTAS ... */
+/* SOLO QUE TODAS VAN PREFIJADAS CON .searchbar-container */
+
+/* ejemplo de continuación */
+
+.searchbar-container #main:hover > #pink-mask {
+  animation: rotate 4s linear infinite;
+  opacity: 0;
+}
+
+.searchbar-container .white {
+  max-height: 63px;
+  max-width: 307px;
+  border-radius: 10px;
+  filter: blur(2px);
+}
+
+/* ... (todo igual que tu código) ... */
+
+.searchbar-container #main {
+  position: relative;
+}
+
+.searchbar-container #search-icon {
+  position: absolute;
+  left: 20px;
+  top: 15px;
+}
