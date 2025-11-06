@@ -1,90 +1,63 @@
-// src/components/SalesCart.jsx
 import React from "react";
 import { useSalesOrder } from "../../context/salesOrderContext.jsx";
 
 const SalesCart = () => {
-  // Obtenemos los datos del carrito y las funciones de modificación
-  const { order, removeItem, updateItemQuantity } = useSalesOrder();
+  const { order, removeItem } = useSalesOrder();
 
-  // Función de cálculo para mostrar el total de la línea (Cantidad * Precio Unitario Neto)
   const calculateLineTotal = (item) => {
-    const precioNetoUnitario =
+    const precioNeto =
       item.precio_unitario - item.descuento_unitario + item.impuesto_unitario;
-    return (precioNetoUnitario * item.cantidad).toFixed(2);
+    return (precioNeto * item.cantidad).toFixed(2);
   };
 
   if (order.items.length === 0) {
     return (
-      <div className="text-center p-10 text-gray-500">
-        <p className="text-2xl mb-2">🛍️</p>
-        <p>
-          El carrito está vacío. ¡Escanea o busca un producto para comenzar!
-        </p>
+      <div className="text-center p-10 text-gray-300">
+        <p className="text-3xl mb-2">🛍️</p>
+        <p>El carrito está vacío. Escaneá o buscá un producto.</p>
       </div>
     );
   }
 
   return (
-    <div>
-      <h3 className="text-2xl font-bold mb-4 text-gray-800">
-        Detalle de la Orden ({order.items.length} ítems)
+    <div className="overflow-x-auto">
+      <h3 className="text-white text-2xl font-light mb-4">
+        Detalle de la Orden ({order.items.length})
       </h3>
 
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/2">
-              Producto
-            </th>
-            <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
-              Cantidad
-            </th>
-            <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
-              Precio Unitario
-            </th>
-            <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
-              Total
-            </th>
+      <table className="min-w-full divide-y divide-white/10 text-white">
+        <thead>
+          <tr className="text-gray-300 text-xs uppercase tracking-wider">
+            <th className="px-3 py-2 text-left">Producto</th>
+            <th className="px-3 py-2 text-center">Cantidad</th>
+            <th className="px-3 py-2 text-right">Precio</th>
+            <th className="px-3 py-2 text-right">Total</th>
             <th></th>
           </tr>
         </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
+        <tbody className="divide-y divide-white/10">
           {order.items.map((item) => (
-            <tr key={item.producto_id}>
-              <td className="px-3 py-3 whitespace-nowrap text-sm font-medium text-gray-900">
-                {item.nombre}
-                {item.descuento_unitario > 0 && (
-                  <span className="ml-2 text-xs text-red-500">
-                    (Desc. Aplicado)
-                  </span>
-                )}
-              </td>
-              <td className="px-3 py-3 whitespace-nowrap text-center">
-                {/* Input para cambiar la cantidad */}
+            <tr key={item.producto_id} className="hover:bg-white/10 transition">
+              <td className="px-3 py-3">{item.nombre}</td>
+              <td className="px-3 py-3 text-center">
                 <input
                   type="number"
                   min="1"
                   value={item.cantidad}
-                  onChange={(e) => {
-                    const newQuantity = parseInt(e.target.value) || 1;
-                    // TODO: Implementar updateItemQuantity en SalesOrderContext
-                    // updateItemQuantity(item.producto_id, newQuantity);
-                    console.log(`Actualizar ${item.nombre} a ${newQuantity}`);
-                  }}
-                  className="w-16 text-center border rounded p-1"
+                  onChange={(e) => console.log(e.target.value)}
+                  className="w-16 text-center rounded-md bg-white/20 border border-white/30 text-white"
                 />
               </td>
-              <td className="px-3 py-3 whitespace-nowrap text-right text-sm text-gray-500">
+              <td className="px-3 py-3 text-right">
                 ${item.precio_unitario.toFixed(2)}
               </td>
-              <td className="px-3 py-3 whitespace-nowrap text-right text-sm font-semibold">
+              <td className="px-3 py-3 text-right font-semibold">
                 ${calculateLineTotal(item)}
               </td>
-              <td className="pr-3 py-3 text-right whitespace-nowrap text-sm font-medium">
-                {/* Botón para eliminar el ítem */}
+              <td className="px-3 py-3 text-right">
                 <button
                   onClick={() => removeItem(item.producto_id)}
-                  className="text-red-600 hover:text-red-900 transition-colors"
+                  className="text-red-300 hover:text-red-500 transition"
                 >
                   Eliminar
                 </button>

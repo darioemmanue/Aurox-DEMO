@@ -1,26 +1,29 @@
-// src/components/SalesFinalization.jsx
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { useSalesOrder } from "../../../context/salesOrderContext.jsx";
 
-// Simulación de la llamada a la API de registro
+// Simula la llamada al backend
 const registerSaleAPI = async (orderData) => {
-  // Aquí es donde harías el fetch POST a tu API /backend (Node.js, PHP, Python, etc.)
-  // que ejecutará la transacción SQL en tu base de datos 'aurox'.
-  console.log("Datos enviados al servidor para el registro SQL:", orderData);
+  console.log("📦 Enviando datos de venta al servidor:", orderData);
 
-  // Simulación de una espera de la transacción
   return new Promise((resolve) =>
     setTimeout(
       () =>
-        resolve({ success: true, orderId: 101, invoiceNumber: "INV-00101" }),
+        resolve({
+          success: true,
+          orderId: 101,
+          invoiceNumber: "INV-00101",
+        }),
       1000
     )
   );
 };
 
-const SalesFinalization = () => {
+export default function SalesFinalization() {
   const { order, clearSale } = useSalesOrder();
   const [isLoading, setIsLoading] = useState(false);
+  const [paymentType, setPaymentType] = useState("Efectivo");
+  const [reference, setReference] = useState("");
 
   const { header } = order;
 
@@ -29,55 +32,64 @@ const SalesFinalization = () => {
 
     setIsLoading(true);
     try {
-      // Se prepara el objeto final con los datos del header y los items
       const fullOrderData = {
         ...header,
+        tipo_pago: paymentType,
+        referencia: reference,
         items: order.items,
       };
 
-      // 1. Llamada al backend
       const response = await registerSaleAPI(fullOrderData);
 
       if (response.success) {
-        // 2. Éxito: Mostrar mensaje y limpiar el carrito
         alert(
-          `Venta registrada con éxito. Total: $${header.total_venta.toFixed(
+          `✅ Venta registrada correctamente.\nTotal: $${header.total_venta.toFixed(
             2
-          )}. Factura: ${response.invoiceNumber}`
+          )}\nFactura: ${response.invoiceNumber}`
         );
         clearSale();
       } else {
-        alert(
-          "Error al registrar la venta. Por favor, revisa el stock y los datos."
-        );
+        alert("⚠️ Error al registrar la venta. Revisá los datos.");
       }
     } catch (error) {
-      console.error("Error en el proceso de venta:", error);
-      alert("Ocurrió un error inesperado al contactar al servidor.");
+      console.error("Error en la venta:", error);
+      alert("❌ Ocurrió un error inesperado al contactar al servidor.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="space-y-4">
-      {/* Opciones de Pago */}
-      <div className="flex space-x-4">
-        <select className="flex-grow p-2 border rounded">
-          <option value="Efectivo">Tipo de Pago: Efectivo</option>
-          <option value="Tarjeta">Tipo de Pago: Tarjeta</option>
-          <option value="Transferencia">Tipo de Pago: Transferencia</option>
+    <motion.div
+      initial={{ opacity: 0, y: 25 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      className="flex flex-col gap-5 text-white"
+    >
+      {/* 💳 Opciones de Pago */}
+      <div className="flex flex-col lg:flex-row gap-4">
+        <select
+          value={paymentType}
+          onChange={(e) => setPaymentType(e.target.value)}
+          className="flex-1 p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+        >
+          <option value="Efectivo">Efectivo</option>
+          <option value="Tarjeta">Tarjeta</option>
+          <option value="Transferencia">Transferencia</option>
         </select>
+
         <input
           type="text"
-          placeholder="Referencia/Nro Factura (Opcional)"
-          className="flex-grow p-2 border rounded"
+          value={reference}
+          onChange={(e) => setReference(e.target.value)}
+          placeholder="Referencia / N° Factura (opcional)"
+          className="flex-1 p-3 rounded-lg bg-white/20 border border-white/30 text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-cyan-400"
         />
       </div>
 
-      {/* Resumen de Totales */}
-      <div className="border-t pt-3 space-y-2">
-        <div className="flex justify-between text-base text-gray-700">
+      {/* 📊 Totales */}
+      <div className="rounded-xl bg-white/10 border border-white/20 p-4 space-y-2 shadow-md">
+        <div className="flex justify-between text-gray-200">
           <span>Subtotal:</span>
           <span>
             $
@@ -88,46 +100,58 @@ const SalesFinalization = () => {
             ).toFixed(2)}
           </span>
         </div>
-        <div className="flex justify-between text-base text-gray-700">
+
+        <div className="flex justify-between text-gray-300">
           <span>Impuestos (IVA/Otros):</span>
-          <span className="text-red-600">
+          <span className="text-red-300">
             ${header.total_impuestos.toFixed(2)}
           </span>
         </div>
-        <div className="flex justify-between text-base text-gray-700">
+
+        <div className="flex justify-between text-gray-300">
           <span>Descuentos:</span>
-          <span className="text-red-600">
+          <span className="text-red-400">
             -${header.total_descuentos.toFixed(2)}
+          </span>
+        </div>
+
+        <div className="border-t border-white/10 my-2"></div>
+
+        <div className="flex justify-between text-2xl font-semibold">
+          <span>Total Final:</span>
+          <span className="text-green-400">
+            ${header.total_venta.toFixed(2)}
           </span>
         </div>
       </div>
 
-      {/* Total Final */}
-      <div className="flex justify-between font-extrabold text-3xl border-t pt-3">
-        <span>TOTAL FINAL:</span>
-        <span className="text-green-600">${header.total_venta.toFixed(2)}</span>
+      {/* 🧾 Botones */}
+      <div className="flex flex-col gap-3">
+        <motion.button
+          onClick={handleFinalize}
+          disabled={order.items.length === 0 || isLoading}
+          whileHover={{
+            scale: order.items.length > 0 && !isLoading ? 1.02 : 1,
+          }}
+          whileTap={{
+            scale: order.items.length > 0 && !isLoading ? 0.97 : 1,
+          }}
+          className={`w-full py-4 rounded-lg text-lg font-semibold tracking-wide shadow-lg transition-all ${
+            order.items.length > 0 && !isLoading
+              ? "bg-cyan-600 hover:bg-cyan-700 text-white"
+              : "bg-gray-500/50 text-gray-300 cursor-not-allowed"
+          }`}
+        >
+          {isLoading ? "Procesando venta..." : "Registrar venta y cobrar"}
+        </motion.button>
+
+        <button
+          onClick={clearSale}
+          className="w-full py-2 rounded-lg text-sm bg-white/10 text-gray-300 hover:bg-white/20 transition-all border border-white/20"
+        >
+          Cancelar venta
+        </button>
       </div>
-
-      {/* Botón de Pago */}
-      <button
-        onClick={handleFinalize}
-        disabled={order.items.length === 0 || isLoading}
-        className={`w-full py-4 text-xl font-bold rounded shadow-lg transition-colors ${
-          order.items.length > 0 && !isLoading
-            ? "bg-blue-600 text-white hover:bg-blue-700"
-            : "bg-gray-400 text-gray-700 cursor-not-allowed"
-        }`}
-      >
-        {isLoading ? "Procesando Venta..." : "REGISTRAR VENTA Y COBRAR"}
-      </button>
-      <button
-        onClick={clearSale}
-        className="w-full py-2 text-sm bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
-      >
-        Cancelar Venta
-      </button>
-    </div>
+    </motion.div>
   );
-};
-
-export default SalesFinalization;
+}

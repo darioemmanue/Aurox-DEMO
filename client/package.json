@@ -17,14 +17,15 @@
     "framer-motion": "^12.23.24",
     "lucide-react": "^0.552.0",
     "motion": "^12.23.24",
-    "quagga": "^0.12.1",
+    "quagga": "^0.6.16",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-feather": "^2.0.10",
     "react-icons": "^5.5.0",
     "react-router-dom": "^7.9.5",
     "styled-components": "^6.1.19",
-    "tailwindcss": "^4.1.16"
+    "tailwindcss": "^4.1.16",
+    "yup": "^1.7.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",

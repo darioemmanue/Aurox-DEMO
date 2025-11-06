@@ -1,13 +1,8 @@
-// src/components/ProductScanner.jsx
 import React, { useState, useCallback } from "react";
-// Importamos el QuaggaScanner que ya tienes
 import QuaggaScanner from "./QuaggaScanner.jsx";
 import { useSalesOrder } from "../../../context/salesOrderContext.jsx";
 
-// --- FUNCIÓN DE BÚSQUEDA EN LA API (Placeholder) ---
-// ESTO ES LO QUE HACE LA CONSULTA A LA BD (tabla productos y inventario_stock)
 const fetchProductByBarcode = async (barcode) => {
-  // Simulación de datos:
   if (barcode === "7791293044477") {
     return {
       producto_id: 1,
@@ -34,40 +29,34 @@ export default function ProductScanner() {
 
       try {
         const product = await fetchProductByBarcode(code);
-
         if (product) {
-          // Llamada a la función del Context: añade el ítem al carrito
           addItem(product, 1);
           setScanStatus(`✅ ${product.nombre} añadido.`);
         } else {
-          setScanStatus(`⚠️ Producto no encontrado para el código: ${code}`);
+          setScanStatus(`⚠️ Producto no encontrado: ${code}`);
         }
       } catch (error) {
         console.error("Error al buscar producto:", error);
         setScanStatus("❌ Error de conexión.");
       } finally {
-        // Permitir un nuevo escaneo
         setTimeout(() => setScanStatus("Listo para escanear..."), 2000);
       }
     },
     [addItem, scanStatus]
   );
 
+  const getStatusColor = () => {
+    if (scanStatus.includes("✅")) return "bg-green-600/30 text-green-200";
+    if (scanStatus.includes("⚠️") || scanStatus.includes("❌"))
+      return "bg-red-600/30 text-red-200";
+    return "bg-cyan-600/30 text-cyan-100";
+  };
+
   return (
-    <div className="space-y-4 p-4 border rounded-lg shadow-md">
-      <h3 className="text-xl font-bold">Módulo de Escaneo</h3>
-
-      {/* Componente de Escaneo */}
+    <div className="flex flex-col gap-4 bg-white/10 p-4 rounded-xl border border-white/20 shadow-md">
       <QuaggaScanner onDetected={handleDetected} />
-
       <div
-        className={`p-3 text-center rounded-md font-medium ${
-          scanStatus.includes("✅")
-            ? "bg-green-100 text-green-800"
-            : scanStatus.includes("⚠️") || scanStatus.includes("❌")
-            ? "bg-red-100 text-red-800"
-            : "bg-blue-100 text-blue-800"
-        }`}
+        className={`p-3 text-center rounded-md font-medium transition-all ${getStatusColor()}`}
       >
         {scanStatus}
       </div>

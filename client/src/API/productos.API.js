@@ -30,7 +30,7 @@ const ProductService = {
     return data;
   },
   delete: async (id) => {
-    const { data } = await api.delete(`/products/${id}`);
+    const { data } = await api.delete(`/productos/${id}`);
     return data;
   },
 };

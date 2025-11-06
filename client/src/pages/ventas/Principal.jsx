@@ -1,49 +1,73 @@
-// src/pages/SalesPOS.jsx
 import React from "react";
+import { motion } from "framer-motion";
 import { SalesOrderProvider } from "../../context/salesOrderContext.jsx";
 import ProductScanner from "../ventas/productScanner/productScanner.jsx";
-// Componentes importados (asegúrate de que las rutas sean correctas)
 import SalesCart from "../../components/cart/salesCart";
-import SalesFinalization from "../../components/cart/salesFinalization/salesFinalization"; // Totales y Botón "Registrar Venta"
+import SalesFinalization from "../../components/cart/salesFinalization/salesFinalization";
+import fondoLogin from "/fondo-login1.jpg";
 
 export default function SalesPOS() {
   return (
-    // El proveedor envuelve toda la lógica de la venta
     <SalesOrderProvider>
-      <div className="flex h-screen bg-gray-100">
-        {/* ⬅️ Columna Izquierda: Escaneo, Búsqueda y Datos de la Orden */}
+      <div
+        className="relative min-h-screen flex flex-col lg:flex-row overflow-hidden"
+        style={{
+          backgroundImage: `url(${fondoLogin})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        {/* Overlay oscuro para contraste */}
+        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-0" />
 
-        <div className="w-1/3 p-4 border-r border-gray-300 flex flex-col space-y-4">
-          <ProductScanner />
-          {/* Placeholder para la selección de cliente */}
-          <div className="bg-white p-4 rounded-lg shadow-md">
-            <h4 className="font-semibold mb-2">Cliente</h4>
+        {/* Contenedor principal */}
+        <div className="relative z-10 flex flex-1 flex-col lg:flex-row p-6 gap-6">
+          {/* 🧾 Columna Izquierda */}
+          <motion.div
+            initial={{ opacity: 0, x: -40 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6 }}
+            className="w-full lg:w-1/3 bg-white/10 backdrop-blur-md rounded-2xl shadow-lg border border-white/20 p-6 flex flex-col gap-6"
+          >
+            <h2 className="text-white text-2xl font-light tracking-wide">
+              Módulo de Escaneo
+            </h2>
+            <ProductScanner />
 
-            <input
-              type="text"
-              placeholder="Buscar o Añadir Cliente..."
-              className="w-full p-2 border rounded"
-            />
+            {/* Cliente */}
+            <div className="bg-white/10 p-4 rounded-xl border border-white/20 shadow-md">
+              <h4 className="text-white font-semibold mb-2">Cliente</h4>
+              <input
+                type="text"
+                placeholder="Buscar o Añadir Cliente..."
+                className="w-full p-2 rounded-md bg-white/20 text-white placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-cyan-400"
+              />
+            </div>
+          </motion.div>
 
-            {/* Aquí puedes usar la función setClient del Context */}
-          </div>
-        </div>
-        {/* ➡️ Columna Derecha: Carrito y Totales */}
-        <div className="w-2/3 p-4 flex flex-col">
-          <h2 className="text-3xl font-light mb-4">Orden de Venta</h2>
-          {/* Carrito / Tabla de Items */}
-          <div className="flex-grow overflow-y-auto mb-4 bg-white rounded-lg shadow-md p-4">
-            <SalesCart />
-          </div>
-          {/* Finalización de la Orden (Totales y Pago) */}
-          <div className="mt-auto border-t pt-4 bg-white p-4 rounded-lg shadow-md">
-            <SalesFinalization />
-          </div>
+          {/* 🛒 Columna Derecha */}
+          <motion.div
+            initial={{ opacity: 0, x: 40 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6 }}
+            className="w-full lg:w-2/3 bg-white/10 backdrop-blur-md rounded-2xl shadow-lg border border-white/20 p-6 flex flex-col"
+          >
+            <h2 className="text-white text-3xl font-light mb-4">
+              Orden de Venta
+            </h2>
+
+            {/* Carrito */}
+            <div className="flex-grow overflow-y-auto mb-4 bg-white/10 rounded-xl p-4 border border-white/20">
+              <SalesCart />
+            </div>
+
+            {/* Finalización */}
+            <div className="mt-auto bg-white/10 rounded-xl border border-white/20 p-4">
+              <SalesFinalization />
+            </div>
+          </motion.div>
         </div>
       </div>
     </SalesOrderProvider>
   );
 }
-
-// ⚠️ Se eliminaron las definiciones locales de SalesCart y SalesFinalization.
-// Ahora, el archivo depende únicamente de las importaciones.
