@@ -31,7 +31,8 @@
   }
 }
 
-.input {
+/* 🔒 SELECTOR CORREGIDO: Solo aplica a inputs dentro de .form */
+.form .input {
   padding: 12px 15px;
   border-radius: 8px;
   background-color: rgba(255, 255, 255, 0.1);
@@ -41,20 +42,22 @@
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2) inset;
 }
 
-.input::placeholder {
+.form .input::placeholder {
   color: rgba(255, 255, 255, 0.7);
 }
 
-.input:hover,
-.input:focus {
+.form .input:hover,
+.form .input:focus {
   border-color: #3b8df2;
   background-color: rgba(255, 255, 255, 0.15);
+  /* Mantenemos las transformaciones únicas de la card */
   transform: scale(1.05) rotateY(15deg);
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
   outline: none;
 }
 
-button {
+/* 🔒 SELECTOR CORREGIDO: Solo aplica a buttons dentro de .form */
+.form button {
   padding: 12px 25px;
   border: none;
   border-radius: 8px;
@@ -67,9 +70,10 @@ button {
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
 }
 
-button:hover {
+.form button:hover {
   background: linear-gradient(90deg, #0077be, #3b8df2);
+  /* Mantenemos las transformaciones únicas de la card */
   transform: scale(1.05) rotateY(15deg) rotateX(5deg);
   box-shadow: 0 6px 25px rgba(0, 0, 0, 0.4);
-  font-size: 17px;
+  font-size: 16px;
 }

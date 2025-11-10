@@ -1,38 +1,72 @@
+// src/API/productos.API.js
 import axios from "axios";
 
-// ✅ URL base
+// ======================================================
+// 🌐 CONFIGURACIÓN GENERAL DE AXIOS
+// ======================================================
 const API_URL = "http://localhost:3000/api";
 
-// ✅ Crear instancia Axios
 const api = axios.create({
   baseURL: API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
+  headers: { "Content-Type": "application/json" },
 });
 
-// ✅ Servicio de Productos
-const ProductService = {
-  getAll: async (params = {}) => {
-    const { data } = await api.get("/products", { params });
-    return data;
+// ======================================================
+// 🧩 SERVICIO DE PRODUCTOS
+// ======================================================
+export const ProductService = {
+  // 🔹 Obtener todos los productos (con filtros opcionales)
+  getAllProducts: async (params = {}) => {
+    try {
+      const { data } = await api.get("/products", { params });
+      return data;
+    } catch (error) {
+      console.error("❌ Error al obtener productos:", error);
+      throw error;
+    }
   },
-  getById: async (id) => {
-    const { data } = await api.get(`/products/${id}`);
-    return data;
+
+  // 🔹 Obtener producto por ID
+  getProductById: async (id) => {
+    try {
+      const { data } = await api.get(`/products/${id}`);
+      return data;
+    } catch (error) {
+      console.error(`❌ Error al obtener producto con id ${id}:`, error);
+      throw error;
+    }
   },
-  create: async (body) => {
-    const { data } = await api.post("/products", body);
-    return data;
+
+  // 🔹 Crear producto nuevo
+  createProduct: async (body) => {
+    try {
+      const { data } = await api.post("/products", body);
+      return data;
+    } catch (error) {
+      console.error("❌ Error al crear producto:", error);
+      throw error;
+    }
   },
-  update: async (id, body) => {
-    const { data } = await api.put(`/products/${id}`, body);
-    return data;
+
+  // 🔹 Actualizar producto existente
+  updateProduct: async (id, body) => {
+    try {
+      const { data } = await api.put(`/products/${id}`, body);
+      return data;
+    } catch (error) {
+      console.error(`❌ Error al actualizar producto con id ${id}:`, error);
+      throw error;
+    }
   },
-  delete: async (id) => {
-    const { data } = await api.delete(`/productos/${id}`);
-    return data;
+
+  // 🔹 Eliminar producto
+  deleteProduct: async (id) => {
+    try {
+      const { data } = await api.delete(`/products/${id}`);
+      return data;
+    } catch (error) {
+      console.error(`❌ Error al eliminar producto con id ${id}:`, error);
+      throw error;
+    }
   },
 };
-
-export default ProductService;

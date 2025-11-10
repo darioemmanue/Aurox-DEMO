@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import Layout from "../../components/Layout/Layout";
-import ProductService from "../../API/productos.API.js";
+import { ProductService } from "../../API/productos.API.js";
 import CosmicSearch from "../../components/shearch/shearchBar.jsx";
 import Tooltip from "../../components/shearch/reportesChange.jsx";
 
@@ -15,7 +15,7 @@ export default function ReportesAdmin() {
 
   const loadProducts = async () => {
     try {
-      const res = await ProductService.getAll();
+      const res = await ProductService.getAllProducts();
       setProducts(res);
     } catch (error) {
       console.error("Error al obtener productos", error);

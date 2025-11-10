@@ -1,783 +1,1042 @@
-// ProductsAdmin.jsx
-import React, { useState, useEffect, useCallback } from "react";
+// ========================================================
+// 📦 FILE: src/pages/AdminProductsPage.jsx
+// ✅ Versión con notificacion dinamica (blur verde), centrado y profesional
+// ========================================================
+
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Layout from "../../components/Layout/Layout";
+import { ProductService } from "../../API/productos.API.js";
 import CosmicSearch from "../../components/shearch/shearchBar.jsx";
-import InputWithIcon from "../../components/InputWithIcon.jsx";
 import {
   FiPackage,
   FiEdit,
   FiTrash,
-  FiX,
   FiPlus,
-  FiAlertTriangle,
-  FiCheckCircle,
-  FiLoader,
+  FiX,
+  FiTag,
   FiDollarSign,
-  FiHash,
-  FiZap,
+  FiArchive,
+  FiBarChart,
+  FiChevronLeft,
+  FiChevronRight,
+  FiArrowUp,
+  FiArrowDown,
+  FiCheckCircle, // Icono para éxito
+  FiAlertTriangle, // Icono para error
 } from "react-icons/fi";
-import { CiBarcode } from "react-icons/ci";
 import { motion, AnimatePresence } from "framer-motion";
 
-import ProductService from "../../API/productos.API.js";
+// =====================================================
+// Config & Utils
+// =====================================================
 
-// =======================================================
-// CONFIGURACIÓN Y HOOK DE GESTIÓN DE ESTADO (CUSTOM HOOK)
-// =======================================================
-
-const initialFormData = {
-  nombre: "",
+const initialProductData = {
   sku: "",
+  nombre: "",
+  descripcion: "",
   codigo_barras: "",
+  unidad_medida_id: "",
+  categoria_id: "",
   precio_venta: "",
   costo: "",
-  stock_minimo: 0,
-  descripcion: "",
+  stock_minimo: "",
   habilitado: true,
 };
+
+const unidadOptions = [
+  { value: "", label: "Seleccione unidad" },
+  { value: "1", label: "Unidad" },
+  { value: "2", label: "Paquete" },
+];
+
+const categoriaOptionsStatic = [
+  { value: "", label: "Todas" },
+  { value: "1", label: "Paquetes" },
+  { value: "2", label: "Alojamiento" },
+];
+
+function debounce(fn, wait = 300) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), wait);
+  };
+}
+
+/**
+ * Valida los datos del formulario.
+ * @param {object} data - Los datos del producto a validar.
+ * @param {object[]} existingBarcodes - Array de códigos de barras existentes para verificar unicidad.
+ * @param {string|number} currentProductId - ID del producto actual (para edición).
+ * @returns {object} { isValid: boolean, errors: object }
+ */
+const validateProduct = (
+  data,
+  existingBarcodes = [],
+  currentProductId = null
+) => {
+  const errors = {};
+  let isValid = true;
+
+  // ... (Las validaciones se mantienen igual)
+  if (!data.sku.trim()) {
+    errors.sku = "El SKU es obligatorio.";
+    isValid = false;
+  } else if (data.sku.length > 20) {
+    errors.sku = "El SKU no debe exceder los 20 caracteres.";
+    isValid = false;
+  }
+
+  if (!data.nombre.trim()) {
+    errors.nombre = "El Nombre es obligatorio.";
+    isValid = false;
+  } else if (data.nombre.length > 20) {
+    errors.nombre = "El Nombre no debe exceder los 20 caracteres.";
+    isValid = false;
+  }
+
+  if (data.codigo_barras.trim()) {
+    const barcode = data.codigo_barras.trim();
+    if (!/^\d{13}$/.test(barcode)) {
+      errors.codigo_barras = "Debe tener 13 dígitos numéricos.";
+      isValid = false;
+    } else {
+      const isDuplicate = existingBarcodes.some(
+        (p) => p.codigo_barras === barcode && p.id !== currentProductId
+      );
+      if (isDuplicate) {
+        errors.codigo_barras = "Este código de barras ya existe.";
+        isValid = false;
+      }
+    }
+  } else {
+    errors.codigo_barras = "El código de barras es obligatorio.";
+    isValid = false;
+  }
+
+  const precioVenta = Number(data.precio_venta);
+  if (isNaN(precioVenta) || precioVenta < 0) {
+    errors.precio_venta = "Precio de venta inválido o negativo.";
+    isValid = false;
+  } else if (data.precio_venta === "") {
+    errors.precio_venta = "El precio de venta es obligatorio.";
+    isValid = false;
+  }
+
+  const costo = Number(data.costo);
+  if (isNaN(costo) || costo < 0) {
+    errors.costo = "Costo inválido o negativo.";
+    isValid = false;
+  } else if (data.costo === "") {
+    errors.costo = "El costo es obligatorio.";
+    isValid = false;
+  }
+
+  const stockMinimo = Number(data.stock_minimo);
+  if (isNaN(stockMinimo) || stockMinimo < 0) {
+    errors.stock_minimo = "Stock mínimo inválido o negativo.";
+    isValid = false;
+  } else if (data.stock_minimo === "") {
+    errors.stock_minimo = "El stock mínimo es obligatorio.";
+    isValid = false;
+  }
+
+  if (!data.unidad_medida_id) {
+    errors.unidad_medida_id = "Debe seleccionar una unidad de medida.";
+    isValid = false;
+  }
+  if (!data.categoria_id) {
+    errors.categoria_id = "Debe seleccionar una categoría.";
+    isValid = false;
+  }
+
+  if (!data.descripcion.trim()) {
+    errors.descripcion = "La descripción es obligatoria.";
+    isValid = false;
+  }
+
+  return { isValid, errors };
+};
+
+// =====================================================
+// Componente de Notificación Dinámica (Toast)
+// =====================================================
+
+/**
+ * Notificación dinámica de éxito/error con animación y auto-cierre.
+ * @param {object} props
+ * @param {object} props.message - { type: 'success' | 'error', message: string }
+ * @param {function} props.onClose - Función para cerrar el toast.
+ */
+function DynamicToast({ message, onClose }) {
+  useEffect(() => {
+    // Auto-cierre después de 2 segundos (2000 ms)
+    const timer = setTimeout(() => {
+      onClose();
+    }, 2000); // 2 segundos, como solicitaste
+
+    return () => clearTimeout(timer);
+  }, [message, onClose]);
+
+  if (!message) return null;
+
+  const isSuccess = message.type === "success";
+  const bgColor = isSuccess
+    ? "bg-green-600/30 border-green-500/50"
+    : "bg-red-600/30 border-red-500/50";
+  const Icon = isSuccess ? FiCheckCircle : FiAlertTriangle;
+
+  const animationVariants = {
+    // Entra de derecha a izquierda
+    hidden: { x: "100%", opacity: 0, scale: 0.8 },
+    visible: {
+      x: 0,
+      opacity: 1,
+      scale: 1,
+      transition: { type: "spring", stiffness: 200, damping: 25 },
+    },
+    // Sale de izquierda a derecha
+    exit: {
+      x: "100%",
+      opacity: 0,
+      transition: { duration: 0.5, ease: "easeOut" },
+    },
+  };
+
+  return (
+    <motion.div
+      variants={animationVariants}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      // Posición arriba a la derecha
+      className="fixed top-6 right-6 z-[100] w-full max-w-sm p-4 rounded-xl shadow-2xl text-white backdrop-blur-md"
+      style={{
+        backgroundColor: "rgba(20, 83, 45, 0.5)", // Un verde más profundo y semi-transparente
+        border: "1px solid rgba(52, 211, 153, 0.4)", // Borde verde claro
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <Icon
+          className={`text-2xl ${
+            isSuccess ? "text-green-300" : "text-red-300"
+          }`}
+        />
+        <p className="flex-1 font-semibold text-sm">{message.message}</p>
+        <button
+          onClick={onClose}
+          className="text-white/70 hover:text-white transition"
+        >
+          <FiX className="text-xl" />
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+// =====================================================
+// Aux Components
+// =====================================================
+
+function StatusBadge({ habilitado }) {
+  // ... (Sin cambios)
+  return (
+    <span
+      className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+        habilitado
+          ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/50"
+          : "bg-red-600/20 text-red-300 border border-red-500/50"
+      }`}
+    >
+      {habilitado ? "Activo" : "Inactivo"}
+    </span>
+  );
+}
+
+function SkeletonRow() {
+  // ... (Sin cambios)
+  return (
+    <tr className="animate-pulse">
+      <td className="p-3">
+        <div className="h-4 bg-white/10 rounded w-20" />
+      </td>
+      <td className="p-3">
+        <div className="h-4 bg-white/10 rounded w-48" />
+      </td>
+      <td className="p-3">
+        <div className="h-4 bg-white/10 rounded w-20" />
+      </td>
+      <td className="p-3">
+        <div className="h-4 bg-white/10 rounded w-12" />
+      </td>
+      <td className="p-3">
+        <div className="h-4 bg-white/10 rounded w-20" />
+      </td>
+      <td className="p-3">
+        <div className="h-4 bg-white/10 rounded w-20" />
+      </td>
+    </tr>
+  );
+}
+
+// =====================================================
+// Modal Confirmación
+// =====================================================
+
+function ConfirmModal({ open, title, description, onConfirm, onCancel }) {
+  // ... (Sin cambios)
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-60 flex items-center justify-center bg-black/60"
+        >
+          <motion.div
+            initial={{ scale: 0.95, y: 10 }}
+            animate={{ scale: 1, y: 0 }}
+            exit={{ scale: 0.95, y: 10 }}
+            className="bg-white/5 backdrop-blur rounded-xl border border-white/10 p-6 w-full max-w-md text-white"
+          >
+            <h3 className="text-xl font-bold mb-2">{title}</h3>
+            <p className="text-sm text-gray-300 mb-4">{description}</p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={onCancel}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={onConfirm}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700"
+              >
+                Eliminar
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+// =====================================================
+// Panel Glass de edición
+// =====================================================
+
+function EditGlassPanel({
+  open,
+  onClose,
+  formData,
+  onChange,
+  onSave,
+  onDelete,
+  selectedProduct,
+  unidadOptionsProp = unidadOptions,
+  categoriaOptionsProp = categoriaOptionsStatic,
+  errors,
+}) {
+  const [editingField, setEditingField] = useState(null);
+
+  useEffect(() => {
+    if (!open) setEditingField(null);
+  }, [open]);
+
+  if (!open) return null;
+
+  const toggleEdit = (field) =>
+    setEditingField((prev) => (prev === field ? null : field));
+
+  return (
+    <motion.div
+      initial={{ y: "100%" }}
+      animate={{ y: 0 }}
+      exit={{ y: "100%" }}
+      transition={{ type: "spring", damping: 25, stiffness: 180 }}
+      className="fixed bottom-0 left-0 w-full sm:w-[640px] sm:left-1/2 sm:-translate-x-1/2 bg-white/10 backdrop-blur-2xl rounded-t-2xl shadow-2xl border border-white/20 p-6 z-50 text-white"
+    >
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-2xl font-bold flex items-center gap-2">
+          <FiPackage className="text-indigo-400" />{" "}
+          {formData.nombre ||
+            (selectedProduct ? "Editar Producto" : "Nuevo Producto")}
+        </h2>
+
+        <div className="flex items-center gap-2">
+          {selectedProduct && (
+            <button
+              onClick={() => onDelete(selectedProduct)}
+              className="bg-red-600/70 hover:bg-red-600 px-3 py-2 rounded-xl font-semibold"
+            >
+              <FiTrash className="inline mr-2" /> Eliminar
+            </button>
+          )}
+
+          <button
+            onClick={onClose}
+            className="bg-white/10 hover:bg-white/20 p-2 rounded-full"
+          >
+            <FiX />
+          </button>
+        </div>
+      </div>
+
+      {/* Campos */}
+      <div className="grid grid-cols-2 gap-4 mb-4 overflow-y-auto max-h-[70vh] pr-2">
+        {" "}
+        {/* Agregado scroll para móviles */}
+        {[
+          { label: "SKU", name: "sku", icon: <FiBarChart /> },
+          { label: "Nombre", name: "nombre", icon: <FiTag /> },
+          {
+            label: "Descripción",
+            name: "descripcion",
+            icon: <FiPackage />,
+            isLarge: true,
+          },
+          {
+            label: "Código de Barras",
+            name: "codigo_barras",
+            icon: <FiBarChart />,
+            type: "tel",
+          },
+          {
+            label: "Unidad",
+            name: "unidad_medida_id",
+            type: "select",
+            options: unidadOptionsProp,
+          },
+          {
+            label: "Categoría",
+            name: "categoria_id",
+            type: "select",
+            options: categoriaOptionsProp,
+          },
+          {
+            label: "Precio Venta",
+            name: "precio_venta",
+            icon: <FiDollarSign />,
+            type: "number",
+          },
+          {
+            label: "Costo",
+            name: "costo",
+            icon: <FiDollarSign />,
+            type: "number",
+          },
+          {
+            label: "Stock Mínimo",
+            name: "stock_minimo",
+            icon: <FiArchive />,
+            type: "number",
+          },
+        ].map((f) => (
+          <div key={f.name} className={f.isLarge ? "col-span-2" : ""}>
+            <label
+              className={`text-sm flex items-center gap-2 mb-1 ${
+                errors[f.name] ? "text-red-400" : "text-indigo-300"
+              }`}
+            >
+              {f.icon ?? null} {f.label}
+            </label>
+
+            {editingField === f.name ? (
+              f.type === "select" ? (
+                <select
+                  name={f.name}
+                  value={formData[f.name] ?? ""}
+                  onChange={onChange}
+                  onBlur={() => toggleEdit(null)}
+                  autoFocus
+                  className={`w-full bg-white/20 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-400 text-white ${
+                    errors[f.name] ? "border border-red-500" : ""
+                  }`}
+                >
+                  {f.options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              ) : f.name === "descripcion" ? (
+                <textarea
+                  name={f.name}
+                  value={formData[f.name] ?? ""}
+                  onChange={onChange}
+                  onBlur={() => toggleEdit(null)}
+                  autoFocus
+                  rows="2"
+                  className={`w-full bg-white/20 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-400 text-white resize-none ${
+                    errors[f.name] ? "border border-red-500" : ""
+                  }`}
+                />
+              ) : (
+                <input
+                  name={f.name}
+                  type={f.type || "text"}
+                  value={formData[f.name] ?? ""}
+                  onChange={onChange}
+                  onBlur={() => toggleEdit(null)}
+                  autoFocus
+                  maxLength={
+                    ["sku", "nombre"].includes(f.name)
+                      ? 20
+                      : f.name === "codigo_barras"
+                      ? 13
+                      : undefined
+                  }
+                  onKeyPress={(e) => {
+                    if (f.type === "number" || f.type === "tel") {
+                      if (!/[0-9]|\./.test(e.key) && f.type === "number") {
+                        e.preventDefault();
+                      } else if (!/[0-9]/.test(e.key) && f.type === "tel") {
+                        e.preventDefault();
+                      }
+                    }
+                  }}
+                  className={`w-full bg-white/20 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-400 text-white ${
+                    errors[f.name] ? "border border-red-500" : ""
+                  }`}
+                />
+              )
+            ) : (
+              <p
+                onClick={() => toggleEdit(f.name)}
+                className={`w-full bg-white/10 rounded-lg px-3 py-2 cursor-pointer transition text-white ${
+                  errors[f.name]
+                    ? "border border-red-500 hover:bg-white/20"
+                    : "hover:bg-white/20"
+                }`}
+              >
+                {f.type === "select" ? (
+                  f.options?.find((o) => o.value == formData[f.name])
+                    ?.label ?? (
+                    <span className="text-white/50">Click para editar...</span>
+                  )
+                ) : formData[f.name] !== "" &&
+                  formData[f.name] !== undefined ? (
+                  ["precio_venta", "costo"].includes(f.name) ? (
+                    `$ ${formData[f.name]}`
+                  ) : (
+                    formData[f.name]
+                  )
+                ) : (
+                  <span className="text-white/50">Click para editar...</span>
+                )}
+              </p>
+            )}
+            {errors[f.name] && (
+              <p className="text-red-400 text-xs mt-1">{errors[f.name]}</p>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <label className="flex items-center gap-2 text-sm text-indigo-300 mb-3">
+        <input
+          type="checkbox"
+          name="habilitado"
+          checked={!!formData.habilitado}
+          onChange={onChange}
+          className="accent-indigo-500"
+        />
+        Habilitado
+      </label>
+
+      <div className="flex justify-end w-full mt-4">
+        <button
+          onClick={onSave}
+          className="bg-indigo-600 hover:bg-indigo-700 px-5 py-2 rounded-xl font-semibold"
+        >
+          <FiEdit className="inline mr-2" />{" "}
+          {selectedProduct ? "Guardar Cambios" : "Crear Producto"}
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+// =====================================================
+// Hook principal
+// =====================================================
 
 function useProductManagement() {
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [showModal, setShowModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  // Modificado: statusMessage ahora también gestiona la visibilidad del Toast
   const [statusMessage, setStatusMessage] = useState(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showMenu, setShowMenu] = useState(false);
-  const [formData, setFormData] = useState(initialFormData);
+  const [formData, setFormData] = useState(initialProductData);
+  const [formErrors, setFormErrors] = useState({});
 
-  const loadProducts = useCallback(async (query = "") => {
+  const [search, setSearch] = useState("");
+
+  const page = 1;
+  const limit = 1000;
+  const totalPages = 1;
+
+  const searchRef = useRef("");
+
+  const loadProducts = useCallback(async () => {
     try {
-      const res = await ProductService.getAll(query ? { search: query } : {});
-      setProducts(res);
-    } catch (err) {
-      console.error("Error al obtener o buscar productos:", err);
+      const params = {};
+      if (searchRef.current.trim() !== "")
+        params.search = searchRef.current.trim();
+
+      const res = await ProductService.getAllProducts({ limit: 9999 });
+
+      let loadedProducts = [];
+      if (res?.rows) loadedProducts = res.rows;
+      else if (Array.isArray(res)) loadedProducts = res;
+      else if (res?.data?.products) loadedProducts = res.data.products;
+
+      setProducts(loadedProducts);
+    } catch (e) {
+      console.error(e);
       setStatusMessage({
         type: "error",
-        text: "Error de conexión al cargar los productos.",
+        message: "Error al cargar productos.",
       });
     }
   }, []);
+
+  const debouncedSearch = useRef(
+    debounce((q) => {
+      searchRef.current = q;
+      loadProducts();
+    }, 450)
+  ).current;
 
   useEffect(() => {
     loadProducts();
   }, [loadProducts]);
 
-  const handleSearch = (text) => {
-    loadProducts(text.trim());
+  const handleSearchChange = (q) => {
+    setSearch(q);
+    debouncedSearch(q);
   };
 
-  const handleRowDoubleClick = (product) => {
-    setSelectedProduct(product);
-    setShowMenu(true);
-  };
-
-  const handleCloseMenu = () => {
-    setShowMenu(false);
-    setSelectedProduct(null);
-  };
-
-  const handleOpenCreateModal = () => {
-    setFormData(initialFormData);
-    setSelectedProduct(null);
-    setShowModal(true);
-  };
-
-  const handleEditClick = (product) => {
+  const handleRowDoubleClick = (p) => {
+    setSelectedProduct(p);
     setFormData({
-      nombre: product.nombre || "",
-      sku: product.sku || "",
-      codigo_barras: product.codigo_barras || "",
-      // Importante: Al editar, aseguramos que el valor sea string para el campo <input type="number">
-      precio_venta: String(product.precio_venta || ""),
-      costo: String(product.costo || ""),
-      stock_minimo: product.stock_minimo || 0,
-      descripcion: product.descripcion || "",
-      habilitado: product.habilitado ?? true,
+      sku: p.sku ?? "",
+      nombre: p.nombre ?? "",
+      descripcion: p.descripcion ?? "",
+      codigo_barras: p.codigo_barras ?? "",
+      unidad_medida_id: String(p.unidad_medida_id ?? ""),
+      categoria_id: String(p.categoria_id ?? ""),
+      precio_venta: p.precio_venta ?? "",
+      costo: p.costo ?? "",
+      stock_minimo: p.stock_minimo ?? "",
+      habilitado: typeof p.habilitado === "boolean" ? p.habilitado : true,
     });
-    setSelectedProduct(product);
-    setShowModal(true);
-    handleCloseMenu();
+    setFormErrors({});
+    setIsEditing(true);
   };
 
-  const handleDeleteClick = (product) => {
-    setSelectedProduct(product);
-    setShowDeleteModal(true);
-    handleCloseMenu();
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!selectedProduct) return;
-    try {
-      await ProductService.delete(selectedProduct.id);
-      await loadProducts();
-      setShowDeleteModal(false);
-      setStatusMessage({
-        type: "success",
-        text: `Producto ${selectedProduct.nombre} eliminado con éxito.`,
-      });
-    } catch (err) {
-      console.error("Error al eliminar producto:", err);
-      setStatusMessage({
-        type: "error",
-        text: "Error al intentar eliminar el producto.",
-      });
-    }
+  const handleAddProduct = () => {
     setSelectedProduct(null);
+    setFormData(initialProductData);
+    setFormErrors({});
+    setIsEditing(true);
   };
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+    const { name, type, value, checked } = e.target;
+
+    let newValue = value;
+    if (type === "checkbox") {
+      newValue = checked;
+    } else if (name === "codigo_barras") {
+      newValue = value.replace(/\D/g, "").slice(0, 13);
+    } else if (name === "sku" || name === "nombre") {
+      newValue = value.slice(0, 20);
+    }
+
     setFormData((prev) => ({
       ...prev,
-      [name]:
-        type === "checkbox"
-          ? checked
-          : name === "stock_minimo"
-          ? Number(value)
-          : value,
+      [name]: newValue,
     }));
+
+    if (formErrors[name]) {
+      setFormErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setStatusMessage(null);
-    const isEditing = !!selectedProduct?.id;
+  const handleSave = async () => {
+    setFormErrors({});
 
-    // VALIDACIÓN DE NÚMEROS POSITIVOS
-    const precioVenta = Number(formData.precio_venta);
-    const costo = Number(formData.costo);
+    const existingBarcodes = products.map((p) => ({
+      id: p.id,
+      codigo_barras: p.codigo_barras,
+    }));
+    const currentProductId = selectedProduct?.id;
 
-    if (isNaN(precioVenta) || precioVenta <= 0 || isNaN(costo) || costo <= 0) {
+    const validationResult = validateProduct(
+      formData,
+      existingBarcodes,
+      currentProductId
+    );
+
+    if (!validationResult.isValid) {
+      setFormErrors(validationResult.errors);
       setStatusMessage({
         type: "error",
-        text: "El Precio de Venta y el Costo deben ser números válidos y mayores que cero.",
+        message: "¡Ups! Revisa los campos con error.",
       });
-      setIsSubmitting(false);
       return;
     }
 
     try {
-      const payload = {
+      const body = {
         ...formData,
-        // Convertimos a Number aquí para enviar a la API
-        precio_venta: precioVenta,
-        costo: costo,
-        stock_minimo: Number(formData.stock_minimo),
+        precio_venta: Number(Number(formData.precio_venta || 0).toFixed(2)),
+        costo: Number(Number(formData.costo || 0).toFixed(2)),
+        stock_minimo: Math.max(0, parseInt(formData.stock_minimo || 0)),
+        unidad_medida_id: Number(formData.unidad_medida_id),
+        categoria_id: Number(formData.categoria_id),
       };
 
-      if (isEditing) {
-        // === ACTUALIZAR ===
-        await ProductService.update(selectedProduct.id, payload);
+      Object.keys(body).forEach(
+        (key) => body[key] === undefined && delete body[key]
+      );
+
+      if (selectedProduct?.id) {
+        await ProductService.updateProduct(selectedProduct.id, body);
         setStatusMessage({
           type: "success",
-          text: "Producto actualizado con éxito 🎉",
+          message: "✅ Producto actualizado con éxito.",
         });
       } else {
-        // === CREAR ===
-        await ProductService.create(payload);
+        await ProductService.createProduct(body);
         setStatusMessage({
           type: "success",
-          text: "Producto registrado con éxito 🎉",
+          message: "✨ Producto creado con éxito.",
         });
       }
 
-      setShowModal(false);
-      setFormData(initialFormData);
-      setSelectedProduct(null);
-      await loadProducts();
-    } catch (err) {
-      const errorText =
-        err.response?.data?.message ||
-        `Error al ${isEditing ? "actualizar" : "registrar"} producto`;
-      setStatusMessage({ type: "error", text: errorText });
-    } finally {
-      setIsSubmitting(false);
+      setIsEditing(false);
+      loadProducts();
+    } catch (e) {
+      console.error("Error al guardar producto:", e.response?.data || e);
+      const errorMessage =
+        e.response?.data?.message ||
+        e.message ||
+        "Error desconocido al guardar.";
+      setStatusMessage({
+        type: "error",
+        message: `❌ Fallo al guardar: ${errorMessage}`,
+      });
     }
   };
+
+  const handleDelete = async (p) => {
+    try {
+      await ProductService.deleteProduct(p.id);
+      loadProducts();
+      setIsEditing(false);
+      setStatusMessage({
+        type: "success",
+        message: "🗑️ Producto eliminado con éxito.",
+      });
+    } catch (e) {
+      console.error(e);
+      setStatusMessage({
+        type: "error",
+        message: "❌ Error al eliminar producto.",
+      });
+    }
+  };
+
+  // Función para cerrar el toast
+  const handleCloseToast = () => setStatusMessage(null);
 
   return {
     products,
     selectedProduct,
-    showModal,
-    setShowModal,
-    showDeleteModal,
-    setShowDeleteModal,
-    statusMessage,
-    setStatusMessage,
-    isSubmitting,
-    showMenu,
-    handleSearch,
-    handleRowDoubleClick,
-    handleCloseMenu,
-    handleOpenCreateModal,
-    handleEditClick,
-    handleDeleteClick,
-    handleConfirmDelete,
-    handleChange,
-    handleSubmit,
     formData,
+    formErrors,
+    handleChange,
+    handleSave,
+    handleRowDoubleClick,
+    handleAddProduct,
+    handleDelete,
+    handleSearchChange,
+    search,
+    isEditing,
+    setIsEditing,
+    statusMessage,
+    handleCloseToast, // Exportar la función para cerrar el toast
+    loading: false,
+    page,
+    totalPages,
   };
 }
 
-// ===================================
-// COMPONENTES REUTILIZABLES AUXILIARES
-// ===================================
+// =====================================================
+// Página principal
+// =====================================================
 
-function DetailItem({ label, value }) {
-  return (
-    <p className="flex justify-between gap-2 border-b border-white/20 pb-1 mb-1">
-      <span className="font-semibold text-indigo-300 flex-shrink-0">
-        {label}:
-      </span>
-      <span className="font-light text-right">{value}</span>
-    </p>
-  );
-}
-
-function StatusAlert({ message, onDismiss }) {
-  const isSuccess = message.type === "success";
-  const bgClass = isSuccess
-    ? "bg-green-50 text-green-700 border-green-200"
-    : "bg-red-50 text-red-700 border-red-200";
-  const Icon = isSuccess ? FiCheckCircle : FiAlertTriangle;
-
-  useEffect(() => {
-    if (isSuccess && onDismiss) {
-      const timer = setTimeout(() => onDismiss(), 4000);
-      return () => clearTimeout(timer);
-    }
-  }, [message, isSuccess, onDismiss]);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      className={`p-4 rounded-xl flex items-start justify-between gap-4 transition-all duration-300 shadow-xl border ${bgClass} w-full max-w-xl mx-auto z-40`}
-      role="alert"
-    >
-      <div className="flex items-start gap-3">
-        <Icon
-          className={`w-5 h-5 flex-shrink-0 mt-0.5 ${
-            isSuccess ? "text-green-500" : "text-red-500"
-          }`}
-        />
-        <p className="font-medium text-sm">{message.text}</p>
-      </div>
-      {!isSuccess && onDismiss && (
-        <button
-          onClick={onDismiss}
-          className={`text-opacity-70 hover:text-opacity-100 transition-opacity p-1 rounded-full ${
-            isSuccess ? "text-green-900" : "text-red-900"
-          }`}
-        >
-          <FiX className="w-5 h-5" />
-        </button>
-      )}
-    </motion.div>
-  );
-}
-
-function ButtonAction({ onClick, color, icon, text }) {
-  const colorClasses = {
-    blue: "from-blue-500 to-blue-600 shadow-[0px_4px_32px_0_rgba(59,130,246,.40)] hover:from-blue-600 hover:to-blue-700",
-    red: "from-red-500 to-red-600 shadow-[0px_4px_32px_0_rgba(239,68,68,.40)] hover:from-red-600 hover:to-red-700",
-  };
-
-  return (
-    <motion.button
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
-      onClick={onClick}
-      className={`cursor-pointer bg-gradient-to-b ${colorClasses[color]} px-6 py-3 rounded-xl text-white font-medium relative transition-all duration-200 overflow-hidden group flex-shrink-0`}
-    >
-      <div className="relative overflow-hidden">
-        <p className="flex items-center gap-1 transition-transform duration-500 ease-in-out group-hover:-translate-y-7">
-          {icon} {text}
-        </p>
-        <p className="absolute top-7 left-0 flex items-center gap-1 transition-transform duration-500 ease-in-out group-hover:top-0">
-          {icon} {text}
-        </p>
-      </div>
-    </motion.button>
-  );
-}
-
-// =======================================
-// MODALES
-// =======================================
-
-function DeleteModal({ onCancel, onConfirm, productName }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-gray-900/70 backdrop-blur-sm flex justify-center items-center p-4"
-    >
-      <motion.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.8, opacity: 0 }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl text-gray-800 border border-gray-100/50"
-      >
-        <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2">
-          <FiAlertTriangle className="w-6 h-6 text-red-500" /> Confirmar
-          Eliminación
-        </h2>
-        <p className="text-gray-600 mb-6">
-          Estás por eliminar el producto <strong>{productName}</strong>. Esta
-          acción es
-          <span className="font-semibold text-red-600"> irreversible</span>.
-          ¿Continuar?
-        </p>
-        <div className="flex justify-end gap-4">
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={onCancel}
-            className="px-5 py-2 rounded-xl font-medium bg-gray-200 hover:bg-gray-300 transition-all"
-          >
-            Cancelar
-          </motion.button>
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={onConfirm}
-            className="px-5 py-2 rounded-xl font-medium bg-red-600 hover:bg-red-700 text-white transition-all shadow-md"
-          >
-            Sí, Eliminar
-          </motion.button>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-function ProductFormModal({
-  formData,
-  onClose,
-  onSubmit,
-  isSubmitting,
-  statusMessage,
-  handleChange,
-  isEditing,
-  onClearStatus, // <-- función para limpiar status desde el modal
-}) {
-  const title = isEditing ? "Editar Producto" : "Registro de Producto";
-  const submitText = isEditing ? "Actualizar Producto" : "Registrar Producto";
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-gray-900/70 backdrop-blur-sm flex justify-center items-center p-4"
-    >
-      <motion.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.8, opacity: 0 }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        // Más ancho que largo con max-w-2xl
-        className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-10 w-full max-w-xl lg:max-w-2xl shadow-2xl relative text-gray-800 border border-white/50 max-h-[90vh] overflow-y-auto"
-      >
-        <motion.button
-          whileHover={{ rotate: 90, scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={onClose}
-          className="absolute top-5 right-5 text-gray-500 hover:text-red-500 transition-colors p-3 rounded-full hover:bg-gray-100 focus:outline-none"
-          title="Cerrar"
-        >
-          <FiX className="w-6 h-6" />
-        </motion.button>
-
-        <div className="flex flex-col items-center mb-8">
-          <div className="bg-indigo-100 p-3 rounded-full mb-4">
-            <FiPackage className="w-8 h-8 text-indigo-600" strokeWidth={2} />
-          </div>
-          <h2 className="text-4xl font-extrabold text-center text-gray-900 tracking-tight">
-            {title} 📦
-          </h2>
-        </div>
-
-        {/* Muestra el error de validación o el estado de la API */}
-        <AnimatePresence>
-          {statusMessage && (
-            <StatusAlert
-              message={statusMessage}
-              onDismiss={() => {
-                if (onClearStatus) onClearStatus();
-              }}
-            />
-          )}
-        </AnimatePresence>
-
-        <form
-          onSubmit={onSubmit}
-          className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-6"
-        >
-          <InputWithIcon
-            id="nombre"
-            label="Nombre del Producto"
-            name="nombre"
-            value={formData.nombre}
-            onChange={handleChange}
-            icon={FiPackage}
-            required
-          />
-          <InputWithIcon
-            id="sku"
-            label="SKU"
-            name="sku"
-            value={formData.sku}
-            onChange={handleChange}
-            icon={FiHash}
-            required
-          />
-          <InputWithIcon
-            id="codigo_barras"
-            label="Código de Barras"
-            name="codigo_barras"
-            value={formData.codigo_barras}
-            onChange={handleChange}
-            icon={CiBarcode}
-          />
-          <InputWithIcon
-            id="precio_venta"
-            label="Precio de Venta"
-            type="number"
-            name="precio_venta"
-            value={formData.precio_venta}
-            onChange={handleChange}
-            icon={FiDollarSign}
-            min="0.01"
-            step="0.01"
-            required
-          />
-          <InputWithIcon
-            id="costo"
-            label="Costo/Precio Lista"
-            type="number"
-            name="costo"
-            value={formData.costo}
-            onChange={handleChange}
-            icon={FiDollarSign}
-            min="0.01"
-            step="0.01"
-            required
-          />
-          <InputWithIcon
-            id="stock_minimo"
-            label="Stock Mínimo"
-            type="number"
-            name="stock_minimo"
-            value={formData.stock_minimo}
-            onChange={handleChange}
-            icon={FiZap}
-            min="0"
-            required
-          />
-
-          {/* Descripción (ancho completo) */}
-          <div className="sm:col-span-2">
-            <InputWithIcon
-              id="descripcion"
-              label="Descripción"
-              name="descripcion"
-              value={formData.descripcion}
-              onChange={handleChange}
-              isTextArea
-              rows="3"
-            />
-          </div>
-
-          {/* Checkbox (ancho completo) */}
-          <div className="sm:col-span-2 flex items-center pt-2">
-            <label className="flex items-center cursor-pointer text-gray-700">
-              <input
-                id="habilitado"
-                name="habilitado"
-                type="checkbox"
-                checked={formData.habilitado}
-                onChange={handleChange}
-                className="form-checkbox h-5 w-5 text-indigo-600 transition duration-150 ease-in-out border-gray-300 rounded-md shadow-sm focus:ring-indigo-500"
-              />
-              <span className="ml-3 text-lg font-medium">
-                Producto Habilitado para Venta
-              </span>
-            </label>
-          </div>
-
-          <motion.button
-            type="submit"
-            disabled={isSubmitting}
-            whileTap={{ scale: 0.98 }}
-            className="sm:col-span-2 group relative bg-indigo-600 text-white font-bold text-lg py-3 rounded-xl transition duration-300 hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300 shadow-lg hover:shadow-xl mt-4 overflow-hidden disabled:bg-indigo-400 disabled:cursor-not-allowed"
-          >
-            <div className="relative overflow-hidden">
-              <span className="opacity-100 transition-transform duration-300 ease-out group-hover:-translate-y-full flex items-center justify-center gap-2">
-                {isSubmitting ? (
-                  <>
-                    <FiLoader className="animate-spin w-5 h-5" /> Procesando...
-                  </>
-                ) : (
-                  submitText
-                )}
-              </span>
-              <span className="absolute inset-0 flex items-center justify-center translate-y-full transition-transform duration-300 ease-out group-hover:translate-y-0">
-                {isSubmitting
-                  ? "Espera un momento"
-                  : isEditing
-                  ? "Guardar Cambios"
-                  : "Crear Nuevo Producto"}
-              </span>
-            </div>
-          </motion.button>
-        </form>
-      </motion.div>
-    </motion.div>
-  );
-}
-
-// ===============================
-// COMPONENTE PRINCIPAL DE PÁGINA
-// ===============================
-
-export default function ProductsAdmin() {
+export default function AdminProductsPage() {
   const {
     products,
     selectedProduct,
-    showModal,
-    setShowModal,
-    showDeleteModal,
-    setShowDeleteModal,
-    statusMessage,
-    setStatusMessage,
-    isSubmitting,
-    showMenu,
-    handleSearch,
-    handleRowDoubleClick,
-    handleCloseMenu,
-    handleOpenCreateModal,
-    handleEditClick,
-    handleDeleteClick,
-    handleConfirmDelete,
-    handleChange,
-    handleSubmit,
     formData,
+    formErrors,
+    handleChange,
+    handleSave,
+    handleRowDoubleClick,
+    handleAddProduct,
+    handleDelete,
+    handleSearchChange,
+    search,
+    isEditing,
+    setIsEditing,
+    statusMessage,
+    handleCloseToast, // Recibir la función para cerrar el toast
+    loading,
+    page,
+    totalPages,
   } = useProductManagement();
+
+  const [viewMode, setViewMode] = useState("table");
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [toDeleteProduct, setToDeleteProduct] = useState(null);
+
+  // Removido useEffect para manejar setTimeout, ahora lo maneja DynamicToast
+
+  const confirmDelete = (p) => {
+    setToDeleteProduct(p);
+    setDeleteModalOpen(true);
+  };
+
+  const doDeleteConfirmed = async () => {
+    setDeleteModalOpen(false);
+    setIsEditing(false);
+    if (toDeleteProduct) {
+      await handleDelete(toDeleteProduct);
+      setToDeleteProduct(null);
+    }
+  };
 
   return (
     <Layout>
-      <div className="relative min-h-screen max-h-screen flex flex-col w-full">
-        {/* Fondo y Oscurecimiento */}
+      <div className="relative min-h-screen text-white overflow-hidden rounded-2xl shadow-xl">
+        {/* Fondo */}
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: "url('/fondo-login4.jpg')" }}
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: "url(/fondo-login4.jpg)" }}
         />
-        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+        <div className="absolute inset-0 backdrop-blur-md backdrop-brightness-120" />{" "}
+        {/* Blur más fuerte */}
+        <div className="absolute inset-0 bg-black/40" />
+        {/* Content - Centrado y con padding vertical profesional */}
+        <div className="relative z-10 py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Encabezado Profesional */}
+          <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 bg-white/5 p-4 rounded-xl backdrop-blur-sm border border-white/10">
+            {/* Título */}
+            <h1 className="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+              <FiPackage className="text-indigo-400" /> Administración de
+              Productos
+            </h1>
 
-        <div className="relative z-10 p-6 flex flex-col gap-6 overflow-y-auto w-full">
-          {/* Contenedor centralizado y estable */}
-          <div className="w-full max-w-7xl mx-auto text-white">
-            {/* Header */}
-            <header className="flex flex-wrap justify-between items-center mt-4 gap-4">
-              <h1 className="text-4xl font-extrabold tracking-tight drop-shadow-lg flex-shrink-0">
-                Gestión de Productos
-              </h1>
-              <div className="flex gap-4 items-center flex-wrap flex-shrink-0">
-                <div className="w-72">
-                  <CosmicSearch onSearch={handleSearch} />
-                </div>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={handleOpenCreateModal}
-                  className="bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 px-6 py-2 rounded-xl font-semibold shadow-xl transition-all duration-200 flex items-center gap-2 flex-shrink-0"
-                >
-                  <FiPlus /> Crear Producto
-                </motion.button>
+            {/* Barra de Herramientas (Búsqueda y Botones) */}
+            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+              {/* Buscador */}
+              <div className="flex-1 min-w-[200px] max-w-xs">
+                <CosmicSearch
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  onSearch={(val) => handleSearchChange(val)}
+                />
               </div>
-            </header>
 
-            {/* Mensaje de estado global (Centrado) */}
-            <div className="pt-4">
-              <AnimatePresence>
-                {/* Solo mostramos mensajes de éxito globalmente para no duplicar si el error está en el modal */}
-                {statusMessage && statusMessage.type === "success" && (
-                  <StatusAlert
-                    message={statusMessage}
-                    onDismiss={() => setStatusMessage(null)}
-                  />
+              {/* Botón vista tabla/tarjetas */}
+              <button
+                onClick={() =>
+                  setViewMode(viewMode === "table" ? "cards" : "table")
+                }
+                className="bg-white/10 hover:bg-white/20 p-2 rounded-xl shadow-md transition h-11 flex items-center justify-center font-semibold"
+                title={`Cambiar a vista de ${
+                  viewMode === "table" ? "tarjetas" : "tabla"
+                }`}
+              >
+                {viewMode === "table" ? (
+                  <FiArchive className="text-lg" />
+                ) : (
+                  <FiBarChart className="text-lg" />
                 )}
-              </AnimatePresence>
-            </div>
+              </button>
 
-            {/* Tabla de Productos */}
-            <section className="bg-white/10 backdrop-blur-lg p-5 rounded-xl shadow-2xl overflow-hidden mt-6 min-h-[300px]">
-              <div className="max-h-[50vh] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent">
-                <table className="w-full text-left text-white border-separate border-spacing-y-2">
-                  <thead className="sticky top-0 bg-black/40 text-sm uppercase tracking-wider text-gray-300 shadow-md">
-                    <tr>
-                      <th className="p-3 rounded-l-lg">ID</th>
+              {/* Botón agregar */}
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleAddProduct}
+                className="bg-indigo-600 hover:bg-indigo-700 flex items-center gap-2 px-4 py-2 rounded-xl shadow-lg font-bold text-white transition h-11"
+              >
+                <FiPlus className="text-lg" /> Nuevo
+              </motion.button>
+            </div>
+          </header>
+
+          {/* LISTA (Tabla/Tarjetas) */}
+          <div className="bg-white/10 backdrop-blur-lg rounded-xl overflow-hidden border border-white/20 shadow-2xl">
+            {viewMode === "table" ? (
+              <div className="max-h-[60vh] overflow-y-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="sticky top-0 bg-white/10 backdrop-blur-sm border-b border-white/20">
+                    <tr className="text-indigo-300 uppercase text-sm font-bold">
+                      <th className="p-3">ID</th>
                       <th className="p-3">Nombre</th>
-                      <th className="p-3">SKU</th>
-                      <th className="p-3">Código barras</th>
-                      <th className="p-3 rounded-r-lg">Precio venta</th>
+                      <th className="p-3">Precio</th>
+                      <th className="p-3">Stock Min.</th>
+                      <th className="p-3">Estado</th>
+                      <th className="p-3">Acciones</th>
                     </tr>
                   </thead>
+
                   <tbody>
-                    {products.length > 0 ? (
-                      products.map((p) => (
-                        <motion.tr
-                          key={p.id}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="bg-white/5 border-b border-white/10 hover:bg-white/15 cursor-pointer transition-all duration-150 rounded-lg shadow-sm"
-                          onDoubleClick={() => handleRowDoubleClick(p)}
-                        >
-                          <td className="p-3 rounded-l-lg font-medium">
-                            {p.id}
-                          </td>
-                          <td className="p-3">{p.nombre}</td>
-                          <td className="p-3 text-gray-300">{p.sku}</td>
-                          <td className="p-3 text-gray-300">
-                            {p.codigo_barras}
-                          </td>
-                          <td className="p-3 rounded-r-lg font-semibold text-green-300">
-                            {/* CORRECCIÓN: Aseguramos que sea número antes de toFixed() */}
-                            ${Number(p.precio_venta)?.toFixed(2) || "0.00"}
-                          </td>
-                        </motion.tr>
-                      ))
-                    ) : (
+                    {loading ? (
+                      [...Array(5)].map((_, i) => <SkeletonRow key={i} />)
+                    ) : products.length === 0 ? (
                       <tr>
                         <td
-                          className="text-center p-8 text-gray-400"
-                          colSpan="5"
+                          colSpan="6"
+                          className="text-center p-8 text-white/70 text-lg"
                         >
-                          <FiAlertTriangle className="w-6 h-6 inline-block mr-2" />{" "}
-                          No se encontraron productos.
+                          <FiPackage className="inline text-4xl mb-2 text-white/30" />
+                          <p>No se encontraron productos.</p>
                         </td>
                       </tr>
+                    ) : (
+                      products.map((p) => (
+                        <tr
+                          key={p.id}
+                          className="hover:bg-white/5 cursor-pointer transition"
+                          onDoubleClick={() => handleRowDoubleClick(p)}
+                        >
+                          <td className="p-3 font-mono text-xs">{p.id}</td>
+                          <td className="p-3 font-semibold">{p.nombre}</td>
+                          <td className="p-3 text-green-300 font-semibold">
+                            $ {p.precio_venta}
+                          </td>
+                          <td className="p-3">{p.stock_minimo}</td>
+                          <td className="p-3">
+                            <StatusBadge habilitado={p.habilitado} />
+                          </td>
+
+                          <td className="p-3 flex gap-2">
+                            <button
+                              onClick={() => handleRowDoubleClick(p)}
+                              className="px-3 py-1 bg-indigo-600/70 hover:bg-indigo-600 rounded-lg transition"
+                              title="Editar"
+                            >
+                              <FiEdit />
+                            </button>
+
+                            <button
+                              onClick={() => confirmDelete(p)}
+                              className="px-3 py-1 bg-red-600/70 hover:bg-red-600 rounded-lg transition"
+                              title="Eliminar"
+                            >
+                              <FiTrash />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
                     )}
                   </tbody>
                 </table>
               </div>
-            </section>
-
-            {/* Panel producto seleccionado (Flotante) */}
-            <AnimatePresence>
-              {showMenu && selectedProduct && (
-                <motion.section
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 20 }}
-                  transition={{ duration: 0.3 }}
-                  className="fixed bottom-6 left-1/2 -translate-x-1/2 w-11/12 max-w-4xl bg-white/20 backdrop-blur-xl rounded-2xl shadow-2xl p-6 border border-white/10 z-30"
-                >
-                  <div className="flex justify-between items-start">
-                    <h3 className="text-white font-extrabold text-2xl mb-4 flex items-center gap-2 tracking-wide">
-                      <FiPackage className="text-indigo-400 w-6 h-6" />{" "}
-                      {selectedProduct.nombre}
-                    </h3>
-                    {/* El botón de cerrar con animación de rotación */}
-                    <motion.button
-                      whileHover={{ rotate: 90, scale: 1.05 }}
-                      whileTap={{ scale: 0.9 }}
-                      onClick={handleCloseMenu}
-                      className="text-white/70 hover:text-red-400 transition-all p-2 rounded-full"
-                      title="Cerrar"
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+                {products.length === 0 ? (
+                  <div className="col-span-full text-center p-8 text-white/70 text-lg">
+                    <FiPackage className="inline text-4xl mb-2 text-white/30" />
+                    <p>No se encontraron productos.</p>
+                  </div>
+                ) : (
+                  products.map((p) => (
+                    <div
+                      key={p.id}
+                      onDoubleClick={() => handleRowDoubleClick(p)}
+                      className="bg-white/10 p-4 rounded-xl border border-white/20 hover:bg-white/20 transition cursor-pointer shadow-md"
                     >
-                      <FiX className="w-6 h-6" />
-                    </motion.button>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-4 text-sm text-white mb-6">
-                    <div className="space-y-1">
-                      <DetailItem label="SKU" value={selectedProduct.sku} />
-                      <DetailItem
-                        label="Cód. Barras"
-                        value={selectedProduct.codigo_barras}
-                      />
-                      <DetailItem
-                        label="Precio Venta"
-                        // CORRECCIÓN: Aseguramos que sea número antes de toFixed()
-                        value={`$${
-                          Number(selectedProduct.precio_venta)?.toFixed(2) ||
-                          "0.00"
-                        }`}
-                      />
-                      <DetailItem
-                        label="Costo/Lista"
-                        // CORRECCIÓN: Aseguramos que sea número antes de toFixed()
-                        value={`$${
-                          Number(selectedProduct.costo)?.toFixed(2) || "0.00"
-                        }`}
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <DetailItem
-                        label="Stock Mínimo"
-                        value={selectedProduct.stock_minimo}
-                      />
-                      <DetailItem
-                        label="Habilitado"
-                        value={selectedProduct.habilitado ? "Sí" : "No"}
-                      />
-                      <p className="font-semibold text-indigo-300 pt-2">
-                        Descripción:
+                      <h3 className="font-bold text-xl mb-1 flex items-center justify-between">
+                        {p.nombre}
+                        <span className="text-sm font-mono text-white/50">
+                          {p.sku}
+                        </span>
+                      </h3>
+                      <p className="text-white/60 text-sm mb-3 h-10 overflow-hidden">
+                        {p.descripcion}
                       </p>
-                      <p className="font-light text-gray-200 italic break-words line-clamp-2">
-                        {selectedProduct.descripcion || "Sin descripción."}
-                      </p>
-                    </div>
-                  </div>
+                      <div className="flex justify-between items-center mt-4 border-t border-white/10 pt-3">
+                        <p className="text-green-300 font-bold text-lg">
+                          $ {p.precio_venta}
+                        </p>
+                        <StatusBadge habilitado={p.habilitado} />
+                      </div>
 
-                  <div className="flex flex-wrap gap-4 justify-center">
-                    <ButtonAction
-                      onClick={() => handleEditClick(selectedProduct)}
-                      color="blue"
-                      icon={<FiEdit />}
-                      text="Editar Producto"
-                    />
-                    <ButtonAction
-                      onClick={() => handleDeleteClick(selectedProduct)}
-                      color="red"
-                      icon={<FiTrash />}
-                      text="Eliminar Producto"
-                    />
-                  </div>
-                </motion.section>
-              )}
-            </AnimatePresence>
+                      <div className="flex justify-end gap-2 mt-4">
+                        <button
+                          onClick={() => handleRowDoubleClick(p)}
+                          className="p-2 bg-indigo-600/70 hover:bg-indigo-600 rounded-lg transition"
+                          title="Editar"
+                        >
+                          <FiEdit />
+                        </button>
+
+                        <button
+                          onClick={() => confirmDelete(p)}
+                          className="p-2 bg-red-600/70 hover:bg-red-600 rounded-lg transition"
+                          title="Eliminar"
+                        >
+                          <FiTrash />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Modales */}
+      {/* Modal eliminar */}
+      <ConfirmModal
+        open={deleteModalOpen}
+        title="Eliminar Producto"
+        description="¿Estás seguro de borrar este producto? Esta acción no se puede deshacer."
+        onConfirm={doDeleteConfirmed}
+        onCancel={() => setDeleteModalOpen(false)}
+      />
+
+      {/* Panel Glass de Edición/Creación */}
       <AnimatePresence>
-        {showModal && (
-          <ProductFormModal
+        {isEditing && (
+          <EditGlassPanel
+            open={isEditing}
+            onClose={() => setIsEditing(false)}
             formData={formData}
-            onClose={() => setShowModal(false)}
-            onSubmit={handleSubmit}
-            isSubmitting={isSubmitting}
-            statusMessage={statusMessage}
-            handleChange={handleChange}
-            isEditing={!!selectedProduct?.id}
-            onClearStatus={() => setStatusMessage(null)}
+            onChange={handleChange}
+            onSave={handleSave}
+            onDelete={confirmDelete}
+            selectedProduct={selectedProduct}
+            errors={formErrors}
           />
         )}
-        {showDeleteModal && (
-          <DeleteModal
-            onCancel={() => setShowDeleteModal(false)}
-            onConfirm={handleConfirmDelete}
-            productName={selectedProduct?.nombre}
-          />
+      </AnimatePresence>
+
+      {/* Notificación Dinámica (Toast) */}
+      <AnimatePresence>
+        {statusMessage && (
+          <DynamicToast message={statusMessage} onClose={handleCloseToast} />
         )}
       </AnimatePresence>
     </Layout>
