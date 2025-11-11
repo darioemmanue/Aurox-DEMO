@@ -1,4 +1,5 @@
 import User from "../models/Users.Models.js";
+import bcrypt from "bcryptjs";
 import { Op } from "sequelize";
 
 export default {
@@ -100,6 +101,41 @@ export default {
     } catch (error) {
       res.status(500).json({
         message: "Error al buscar usuarios.",
+        error: error.message,
+      });
+    }
+  },
+  // ✏️ Actualizar usuario
+  updateUser: async (req, res) => {
+    const userId = req.params.id;
+    const { nombre_completo, identificacion_fiscal, email, password, rol_id } =
+      req.body;
+
+    try {
+      const user = await User.findByPk(userId);
+      if (!user)
+        return res.status(404).json({ message: "Usuario no encontrado." });
+
+      // ✅ Actualizar campos básicos
+      user.name = nombre_completo;
+      user.identification = identificacion_fiscal;
+      user.email = email;
+      user.rol_id = rol_id;
+
+      // ✅ Si vino una contraseña nueva → se hashea
+      if (password && password.trim() !== "") {
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+        user.password = hashedPassword;
+      }
+
+      await user.save();
+
+      res.json({ message: "Usuario actualizado correctamente.", user });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({
+        message: "Error al actualizar usuario.",
         error: error.message,
       });
     }

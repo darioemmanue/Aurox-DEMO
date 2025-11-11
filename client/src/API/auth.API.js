@@ -126,6 +126,15 @@ const UserService = {
     const response = await api.get(`/users/search?q=${encodeURIComponent(q)}`);
     return response.data;
   },
+
+  updateUser: async (userId, data) => {
+    try {
+      const response = await api.put(`/users/${userId}`, data);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error;
+    }
+  },
 };
 
 // -----------------------------------------------------------

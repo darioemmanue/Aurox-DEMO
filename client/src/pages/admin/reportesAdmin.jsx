@@ -57,13 +57,13 @@ export default function ReportesAdmin() {
       <div className="relative min-h-screen flex flex-col w-full">
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('/azul-marino.jpg')" }}
+          style={{ backgroundImage: "url('/fondo-login4.jpg')" }}
         />
         <div className="absolute inset-0 bg-black/60" />
 
         <div className="relative z-10 p-6 text-white flex flex-col gap-6">
           <div className="flex flex-wrap justify-between items-center mt-5 gap-4">
-            <h1 className="text-3xl font-bold">Reportes de Productos</h1>
+            <h1 className="text-3xl font-bold">Visualiza Reportes</h1>
             <Tooltip onSelect={setSelectedReport} />
             <div className="w-80">
               <CosmicSearch onSearch={handleSearch} />

@@ -1,174 +1,145 @@
 import React from "react";
 import styled from "styled-components";
-import {
-  MdInventory,
-  MdCompareArrows,
-  MdBatchPrediction,
-  MdReceiptLong,
-} from "react-icons/md";
-const Tooltip = ({ onSelect }) => {
-  const handleClick = (type, e) => {
-    e.preventDefault();
-    // AHORA 'type' será el string correcto ('inventario', 'movimientos', etc.)
+
+const GlassBar = ({ onSelect }) => {
+  const handleChange = (type) => {
     onSelect(type);
   };
+
   return (
     <StyledWrapper>
-      <ul className="example-2">
-        <li className="icon-content">
-          <a
-            href=""
-            // 💡 CAMBIO CLAVE AQUÍ: Llama a handleClick con el tipo de reporte
-            onClick={(e) => handleClick("inventario", e)}
-            aria-label="Inventario"
-            data-social="inventario"
-          >
-            <div className="filled" />
-            <MdInventory size="24" />
-          </a>
-          <div className="tooltip">Inventario</div>
-        </li>
-        <li className="icon-content">
-          <a
-            href=""
-            onClick={(e) => handleClick("movimientos", e)}
-            aria-label="Movimientos"
-            data-social="movimientos"
-          >
-            <div className="filled" />
-            <MdCompareArrows size="24" />
-          </a>
-          <div className="tooltip">Movimientos</div>
-        </li>
-        <li className="icon-content">
-          <a
-            href=""
-            onClick={(e) => handleClick("lotes", e)}
-            aria-label="Lotes"
-            data-social="lotes"
-          >
-            <div className="filled" />
-            <MdBatchPrediction size="24" />
-          </a>
-          <div className="tooltip">Lotes</div>
-        </li>
-        <li className="icon-content">
-          <a
-            href=""
-            onClick={(e) => handleClick("ventas", e)}
-            aria-label="Ventas"
-            data-social="ventas"
-          >
-            <div className="filled" />
-            <MdReceiptLong size="24" />
-          </a>
-          <div className="tooltip">Ventas</div>
-        </li>
-      </ul>
+      <div className="glass-radio-group">
+        {/* ✅ Lotes */}
+        <input
+          type="radio"
+          name="glass-menu"
+          id="opt-reportes"
+          defaultChecked
+          onChange={() => handleChange("lotes")}
+        />
+        <label htmlFor="opt-reportes">Lotes</label>
+
+        {/* ✅ Movimientos */}
+        <input
+          type="radio"
+          name="glass-menu"
+          id="opt-movimientos"
+          onChange={() => handleChange("movimientos")}
+        />
+        <label htmlFor="opt-movimientos">Movimientos</label>
+
+        {/* ✅ Inventario */}
+        <input
+          type="radio"
+          name="glass-menu"
+          id="opt-inventario"
+          onChange={() => handleChange("inventario")}
+        />
+        <label htmlFor="opt-inventario">Inventario</label>
+
+        {/* ✅ Ventas */}
+        <input
+          type="radio"
+          name="glass-menu"
+          id="opt-ventas"
+          onChange={() => handleChange("ventas")}
+        />
+        <label htmlFor="opt-ventas">Ventas</label>
+
+        <div className="glass-glider" />
+      </div>
     </StyledWrapper>
   );
 };
 
 const StyledWrapper = styled.div`
-  ul {
-    list-style: none;
-  }
+  .glass-radio-group {
+    --bg: rgba(255, 255, 255, 0.06);
+    --text: #e5e5e5;
 
-  li::after {
-    content: "";
-    display: block;
-    height: 10px; /* Reservamos espacio */
-    opacity: 0;
-    transition: opacity 0.3s ease-in-out;
-  }
-
-  /* Solo cambiamos la opacidad en hover, no el tamaño */
-  li:hover::after {
-    opacity: 1;
-  }
-
-  .example-2 {
     display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-  .example-2 .icon-content {
-    margin: 0 10px;
     position: relative;
-  }
-  .example-2 .icon-content .tooltip {
-    position: absolute;
-    bottom: -30px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: #fff;
-    padding: 6px 10px;
-    border-radius: 5px;
-    opacity: 0;
-    pointer-events: none;
-    visibility: hidden;
-    font-size: 14px;
-    transition: all 0.3s ease;
-  }
-  .example-2 .icon-content:hover .tooltip {
-    opacity: 1;
-    visibility: visible;
-    bottom: -40px;
-  }
-  .example-2 .icon-content a {
-    position: relative;
+    background: var(--bg);
+    border-radius: 1rem;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: inset 1px 1px 4px rgba(255, 255, 255, 0.2),
+      inset -1px -1px 6px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.15);
     overflow: hidden;
+    width: fit-content;
+  }
+
+  .glass-radio-group input {
+    display: none;
+  }
+
+  .glass-radio-group label {
+    flex: 1;
     display: flex;
-    justify-content: center;
     align-items: center;
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    color: #4d4d4d;
-    background-color: #fff;
-    transition: all 0.3s ease-in-out;
-  }
-  .example-2 .icon-content a:hover {
-    box-shadow: 3px 2px 45px 0px rgb(0 0 0 / 12%);
-  }
-  .example-2 .icon-content a svg {
+    justify-content: center;
+    min-width: 110px;
+    font-size: 14px;
+    padding: 0.8rem 1.6rem;
+    cursor: pointer;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: var(--text);
     position: relative;
-    z-index: 1;
-    width: 30px;
-    height: 30px;
+    z-index: 2;
+    transition: color 0.3s ease-in-out;
   }
-  .example-2 .icon-content a:hover {
+
+  .glass-radio-group label:hover {
     color: white;
   }
-  .example-2 .icon-content a .filled {
+
+  .glass-radio-group input:checked + label {
+    color: #fff;
+  }
+
+  .glass-glider {
     position: absolute;
-    top: auto;
+    top: 0;
     bottom: 0;
-    left: 0;
-    width: 100%;
-    height: 0;
-    background-color: #000;
-    transition: all 0.3s ease-in-out;
+    width: calc(100% / 4);
+    border-radius: 1rem;
+    z-index: 1;
+    transition: transform 0.5s cubic-bezier(0.37, 1.95, 0.66, 0.56),
+      background 0.4s ease-in-out, box-shadow 0.4s ease-in-out;
   }
-  .example-2 .icon-content a:hover .filled {
-    height: 100%;
+
+  /* ✅ LOTES — celeste suave pastel */
+  #opt-reportes:checked ~ .glass-glider {
+    transform: translateX(0%);
+    background: linear-gradient(135deg, #b3e5ff55, #8fd3ff);
+    box-shadow: 0 0 18px rgba(150, 210, 255, 0.5),
+      0 0 10px rgba(200, 230, 255, 0.4) inset;
   }
-  .example-2 .icon-content a[data-social="inventario"] .filled,
-  .example-2 .icon-content a[data-social="inventario"] ~ .tooltip {
-    background-color: #1d8db9ff;
+
+  /* ✅ MOVIMIENTOS — azul vibrante */
+  #opt-movimientos:checked ~ .glass-glider {
+    transform: translateX(100%);
+    background: linear-gradient(135deg, #8fc9ff55, #57a8ff);
+    box-shadow: 0 0 18px rgba(120, 170, 255, 0.5),
+      0 0 10px rgba(180, 210, 255, 0.4) inset;
   }
-  .example-2 .icon-content a[data-social="movimientos"] .filled,
-  .example-2 .icon-content a[data-social="movimientos"] ~ .tooltip {
-    background-color: #0865bdff;
+
+  /* ✅ INVENTARIO — azul hielo */
+  #opt-inventario:checked ~ .glass-glider {
+    transform: translateX(200%);
+    background: linear-gradient(135deg, #d0e7ff55, #a6ceff);
+    box-shadow: 0 0 18px rgba(160, 200, 255, 0.5),
+      0 0 10px rgba(210, 240, 255, 0.4) inset;
   }
-  .example-2 .icon-content a[data-social="lotes"] .filled,
-  .example-2 .icon-content a[data-social="lotes"] ~ .tooltip {
-    background-color: #4c5ceaff;
-  }
-  .example-2 .icon-content a[data-social="ventas"] .filled,
-  .example-2 .icon-content a[data-social="ventas"] ~ .tooltip {
-    background-color: #0088cc;
+
+  /* ✅ VENTAS — azul aqua/turquesa */
+  #opt-ventas:checked ~ .glass-glider {
+    transform: translateX(300%);
+    background: linear-gradient(135deg, #b7f0ff55, #6fe8ff);
+    box-shadow: 0 0 18px rgba(100, 220, 255, 0.5),
+      0 0 10px rgba(200, 250, 255, 0.4) inset;
   }
 `;
 
-export default Tooltip;
+export default GlassBar;

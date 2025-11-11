@@ -601,8 +601,8 @@ export default function ProveedoresAdmin() {
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: "url('/fondo-login4.jpg')" }}
         />
-        <div className="absolute inset-0 backdrop-blur-md backdrop-brightness-120" />
-        <div className="absolute inset-0 bg-black/40" />
+        <div className="absolute inset-0  backdrop-brightness-120" />
+        <div className="absolute inset-0 bg-black/50" />
 
         <div className="relative z-10 py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Header */}

@@ -1,7 +1,5 @@
 // ========================================================
 // 📁 FILE: src/pages/AdminUsersPage.jsx
-// 🔧 Descripción: Panel de administración de usuarios con
-//                 edición inline y panel de vidrio animado.
 // ========================================================
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -21,7 +19,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 
 // ========================================================
-// ⚙️ CONFIGURACIONES Y CONSTANTES
+// ⚙️ CONFIGURACIONES
 // ========================================================
 
 const roleOptions = [
@@ -38,7 +36,7 @@ const initialFormData = {
 };
 
 // ========================================================
-// 🧠 HOOK: Gestión completa de usuarios
+// 🧠 HOOK: Gestión de usuarios
 // ========================================================
 
 function useUserManagement() {
@@ -106,12 +104,13 @@ function useUserManagement() {
         });
         setStatusMessage({ type: "success", text: "Usuario creado 🎉" });
       }
+
       await loadUsers();
       setIsEditing(false);
       setSelectedUser(null);
     } catch (err) {
       console.error(err);
-      setStatusMessage({ type: "error", text: "Error al guardar cambios ❌" });
+      setStatusMessage({ type: "error", text: "Error al guardar ❌" });
     }
   };
 
@@ -121,7 +120,7 @@ function useUserManagement() {
       setStatusMessage({ type: "success", text: "Usuario eliminado 🗑️" });
       await loadUsers();
     } catch {
-      setStatusMessage({ type: "error", text: "Error al eliminar usuario" });
+      setStatusMessage({ type: "error", text: "Error al eliminar" });
     }
   };
 
@@ -143,7 +142,7 @@ function useUserManagement() {
 }
 
 // ========================================================
-// 🎨 COMPONENTE: Etiqueta de Rol
+// 🏷️ Rol visual
 // ========================================================
 
 function RoleBadge({ roleId }) {
@@ -163,7 +162,7 @@ function RoleBadge({ roleId }) {
 }
 
 // ========================================================
-// 💬 COMPONENTE: Mensaje flotante de estado
+// ✅ Mensaje flotante
 // ========================================================
 
 function StatusMessage({ message, onClose }) {
@@ -187,7 +186,7 @@ function StatusMessage({ message, onClose }) {
 }
 
 // ========================================================
-// 🧊 PANEL VIDRIO: Detalle y edición inline
+// 🧊 Panel de edición
 // ========================================================
 
 function EditGlassPanel({
@@ -200,9 +199,8 @@ function EditGlassPanel({
 }) {
   const [editingField, setEditingField] = useState(null);
 
-  const toggleEdit = (field) => {
+  const toggleEdit = (field) =>
     setEditingField((prev) => (prev === field ? null : field));
-  };
 
   return (
     <motion.div
@@ -214,7 +212,6 @@ function EditGlassPanel({
                  bg-white/10 backdrop-blur-2xl rounded-2xl shadow-2xl border border-white/20 
                  p-6 z-50 text-white flex flex-col items-start"
     >
-      {/* Header */}
       <div className="flex justify-between items-center w-full mb-4">
         <h2 className="text-2xl font-bold flex items-center gap-2">
           <FiUser className="text-indigo-400" />
@@ -228,7 +225,7 @@ function EditGlassPanel({
         </button>
       </div>
 
-      {/* Campos editables */}
+      {/* Campos */}
       <div className="grid grid-cols-2 gap-4 w-full mb-6">
         {[
           { label: "Nombre", name: "nombre_completo", icon: <FiUser /> },
@@ -268,7 +265,6 @@ function EditGlassPanel({
           </div>
         ))}
 
-        {/* Rol */}
         <div className="col-span-2">
           <label className="text-sm text-indigo-300 mb-1 block">Rol</label>
           <select
@@ -314,7 +310,7 @@ function EditGlassPanel({
 }
 
 // ========================================================
-// 🧭 COMPONENTE PRINCIPAL: AdminUsersPage
+// ✅ Página principal
 // ========================================================
 
 export default function AdminUsersPage() {
@@ -337,19 +333,19 @@ export default function AdminUsersPage() {
   return (
     <Layout>
       <div className="relative min-h-screen text-white overflow-hidden rounded-2xl shadow-xl">
-        {/* Fondo borroso */}
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: "url(/fondo-login4.jpg)" }}
         />
         <div className="absolute inset-0 backdrop-blur-sm backdrop-brightness-120"></div>
         <div className="absolute inset-0 bg-black/40"></div>
-        {/* Contenido principal */}
+
         <div className="relative z-10 p-6 max-w-6xl mx-auto">
           <header className="flex flex-wrap justify-between items-center gap-4 mb-6">
             <h1 className="text-3xl font-extrabold tracking-tight">
               Administración de Usuarios
             </h1>
+
             <div className="flex gap-3 items-center flex-wrap">
               <CosmicSearch onSearch={handleSearch} />
               <motion.button
@@ -363,7 +359,6 @@ export default function AdminUsersPage() {
             </div>
           </header>
 
-          {/* Tabla de usuarios */}
           <div className="bg-white/10 backdrop-blur-lg rounded-xl overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead className="bg-white/10 text-indigo-200 uppercase text-sm">
@@ -407,7 +402,6 @@ export default function AdminUsersPage() {
           </div>
         </div>
 
-        {/* Panel y mensajes */}
         <AnimatePresence>
           {isEditing && (
             <EditGlassPanel
