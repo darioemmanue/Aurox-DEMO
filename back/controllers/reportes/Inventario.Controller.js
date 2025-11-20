@@ -1,13 +1,14 @@
+// controllers/stock/Inventario.Controller.js
 import Inventario from "../../models/stock/Inventario.Model.js";
 import { Op } from "sequelize";
 
-// Obtener inventario con búsqueda por OR
+// Obtener inventario con búsqueda, paginación y orden
 export const getInventario = async (req, res) => {
   try {
     const {
-      search, // parámetro único para búsqueda
+      search,
       page = 1,
-      limit = 10,
+      limit = 999999, // permite traer todo el inventario
       sort = "id",
       order = "ASC",
     } = req.query;
@@ -27,7 +28,12 @@ export const getInventario = async (req, res) => {
       };
     }
 
-    const inventario = await Inventario.findAll({ where: where });
+    const inventario = await Inventario.findAll({
+      where,
+      order: [[sort, order]],
+      offset: Number(offset),
+      limit: Number(limit),
+    });
 
     res.json(inventario);
   } catch (error) {
@@ -36,7 +42,6 @@ export const getInventario = async (req, res) => {
   }
 };
 
-// Obtener inventario por ID
 export const getInventarioById = async (req, res) => {
   try {
     const inventario = await Inventario.findByPk(req.params.id);
@@ -45,21 +50,19 @@ export const getInventarioById = async (req, res) => {
 
     res.json(inventario);
   } catch (error) {
-    console.error("Error al obtener inventario por ID:", error);
     res.status(500).json({ error: "Error al obtener inventario por ID" });
   }
 };
-// Crear inventario
+
 export const createInventario = async (req, res) => {
   try {
     const newInventario = await Inventario.create(req.body);
     res.status(201).json(newInventario);
   } catch (error) {
-    console.error("Error al crear inventario:", error);
     res.status(500).json({ error: "Error al crear inventario" });
   }
 };
-// Actualizar inventario
+
 export const updateInventario = async (req, res) => {
   try {
     const inventario = await Inventario.findByPk(req.params.id);
@@ -69,11 +72,10 @@ export const updateInventario = async (req, res) => {
     const updatedInventario = await inventario.update(req.body);
     res.json(updatedInventario);
   } catch (error) {
-    console.error("Error al actualizar inventario:", error);
     res.status(500).json({ error: "Error al actualizar inventario" });
   }
 };
-// Eliminar inventario
+
 export const deleteInventario = async (req, res) => {
   try {
     const inventario = await Inventario.findByPk(req.params.id);
@@ -83,7 +85,6 @@ export const deleteInventario = async (req, res) => {
     await inventario.destroy();
     res.json({ msg: "Inventario eliminado" });
   } catch (error) {
-    console.error("Error al eliminar inventario:", error);
     res.status(500).json({ error: "Error al eliminar inventario" });
   }
 };

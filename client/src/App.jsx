@@ -8,6 +8,7 @@ import AdminUsersPage from "./pages/admin/users.jsx";
 import ProductsAdmin from "./pages/admin/productsAdmin.jsx";
 import ProveedoresAdmin from "./pages/admin/proveedoresAdmin.jsx";
 import ReportesAdmin from "./pages/admin/reportesAdmin.jsx";
+import ConfiguracionAdmin from "./pages/admin/configuracion.jsx";
 
 import VentasPrincipal from "./pages/ventas/Principal.jsx";
 
@@ -62,6 +63,15 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={[1]}>
                 <ReportesAdmin />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/admin/configuracion"
+            element={
+              <ProtectedRoute allowedRoles={[1]}>
+                <ConfiguracionAdmin />
               </ProtectedRoute>
             }
           />
